@@ -111,7 +111,13 @@ namespace VRMod
 
         private void OnClick()
         {
-            if (resetRow) { BindingActions.ResetAll(); return; }
+            if (resetRow)
+            {
+                VRMod.StaticLogger.LogInfo("[Bindings] 'Reset all bindings' clicked - asking to confirm.");
+                MPEventSystemLocator loc = GetComponent<MPEventSystemLocator>();
+                SettingsAddon.ConfirmBindingsReset(loc ? loc.eventSystem : null);
+                return;
+            }
             if (BindingCapture.Listening) return;
             BindingCapture.Begin(def);
             Refresh();

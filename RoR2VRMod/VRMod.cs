@@ -14,7 +14,7 @@ using UnityEngine.XR.OpenXR.Features;
 [assembly: SecurityPermission(SecurityAction.RequestMinimum, SkipVerification = true)]
 namespace VRMod
 {
-    [BepInPlugin("com.DrBibop.VRMod", "Resurrected VRMod", "1.1.1")]
+    [BepInPlugin("com.DrBibop.VRMod", "Resurrected VRMod", "1.1.2")]
     [BepInDependency("com.Moffein.BanditTweaks", BepInDependency.DependencyFlags.SoftDependency)]
     public class VRMod : BaseUnityPlugin
     {
@@ -43,6 +43,7 @@ namespace VRMod
             ProjectileGhostBudget.Init(); // 2.28.0 - VR performance mode: max 150 player projectile visuals
             EffectBudget.Init(); // 2.25.0 - VR performance: stricter effect budget under heavy load
             ShieldDashDirection.Init(); // 2.26.51/52 - Enforcer shield dash follows the movement direction
+            GazeSelect.Init(); // 2.27.0 - look at a menu/picker control and press A
             ExpOrbBudget.Init(); // 2.26.46 - VR performance mode: cap experience orb visuals (replaces 2.26.42 gold orb cap)
             EclipseLiteEffect.Init(); // 2.23.51 - no proc flash from Eclipse Lite (graphical issues in VR)
             Inputs.DroneFlight.Init(); // 2.23.49/50 - remote-op drone: right grip = up, left grip = down
@@ -77,6 +78,8 @@ namespace VRMod
                 InitVR();
                 RecenterController.Init();
                 UIPointer.Init();
+                MenuPickerTracker.Init();
+                LaserDrag.Init();
                 try { Haptics.HapticsManager.Init(); }
                 catch (System.Exception ex) { UnityEngine.Debug.LogWarning("[VRMod] Haptics init failed (missing library?): " + ex.Message); }
                 RoR2.RoR2Application.onNextUpdate += InitControllers;

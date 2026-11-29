@@ -249,6 +249,10 @@ namespace VRMod
                     ActionElementMap displayedMap = Glyphs.resultsList.First();
                     if (displayedMap.elementIdentifierId > 0 && displayedMap.elementIdentifierId < currentGlyphs.Length)
                     {
+                        // 2.27.9: in the lobby the Equipment action (element 12) is ProperSave 3.1.3's "Load",
+                        // and Y drives it there (since 2.26.32) - show the Y / Load glyph, not X.
+                        if (displayedMap.elementIdentifierId == 12 && LobbyNavigation.IsInLobby && currentGlyphs.Length > 32)
+                            return currentGlyphs[32];
                         return currentGlyphs[displayedMap.elementIdentifierId];
                     }
                     LogUnresolvedOnce(actionName, $"bound to VR element {displayedMap.elementIdentifierId}, which has no glyph");

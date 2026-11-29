@@ -84,7 +84,7 @@ namespace VRMod
             On.RoR2.ModelSkinController.ApplySkin += (orig, self, index) =>
             {
                 orig(self, index);
-                if (index == self.currentSkinIndex && self.characterModel.body == currentBody && onSkinApplied != null)
+                if (index == self.currentSkinIndex && self.characterModel && self.characterModel.body && self.characterModel.body == currentBody && onSkinApplied != null)
                 {
                     onSkinApplied(self.skins[index]);
                 }

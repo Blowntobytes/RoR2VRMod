@@ -55,6 +55,36 @@ namespace VRMod
             On.RoR2.UI.BaseSettingsControl.Awake += StopError;
 
             On.RoR2.UI.HGButton.OnSelect += ScrollToButton;
+            // 2.27.63 (user: "reset to default" on the Bindings tab does nothing): the VR Bindings tab is a clone
+            // of the gamepad controls tab and inherited its reset-to-defaults action, which only resets the
+            // game's own gamepad maps. On the VR Bindings tab, reset the VR bindings to their built-in defaults
+            // instead (and leave the gamepad maps alone).
+            On.RoR2.UI.SettingsPanelController.ConfirmControllerDefaults += (orig, self) =>
+            {
+                if (self && self.gameObject.name == "SettingsSubPanel, VR Bindings")
+                {
+                    VRMod.StaticLogger.LogInfo("[Bindings] Bindings tab 'Reset to default' pressed - asking to confirm.");
+                    ConfirmBindingsReset(self.eventSystem);
+                    return;
+                }
+                orig(self);
+            };
+        }
+
+        /// <summary>2.27.64 (user: never reset without a warning): a confirmation dialog, like the game's own
+        /// reset; only "Yes" resets the VR bindings to their built-in defaults.</summary>
+        internal static void ConfirmBindingsReset(MPEventSystem eventSystem)
+        {
+            if (!eventSystem) { VRMod.StaticLogger.LogWarning("[Bindings] No event system for the reset dialog - nothing reset."); return; }
+            SimpleDialogBox box = SimpleDialogBox.Create(eventSystem);
+            box.headerToken = new SimpleDialogBox.TokenParamsPair("Reset VR bindings?", System.Array.Empty<object>());
+            box.descriptionToken = new SimpleDialogBox.TokenParamsPair("All VR controller bindings will go back to their built-in defaults. Your changes will be lost.", System.Array.Empty<object>());
+            box.AddActionButton(() =>
+            {
+                VRMod.StaticLogger.LogInfo("[Bindings] Reset confirmed.");
+                Inputs.Bindings.BindingActions.ResetAll();
+            }, "DIALOG_OPTION_YES", true, System.Array.Empty<object>());
+            box.AddCancelButton("CANCEL", System.Array.Empty<object>());
         }
 
         private static void ScrollToButton(On.RoR2.UI.HGButton.orig_OnSelect orig, HGButton self, BaseEventData eventData)

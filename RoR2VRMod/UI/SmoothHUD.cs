@@ -42,8 +42,15 @@ namespace VRMod
 
             lastUpdateFrame = Time.renderedFrameCount;
 
-            Quaternion deriv = new Quaternion();
-            smoothHUDRotation = smoothHUDRotation.SmoothDamp(referenceTransform.rotation, ref deriv, 0.07f);
+            // 2.27.7 (user): while the scoreboard is open (hold Y) the HUD stops turning with the head, so
+            // you can look around the scoreboard at the players' items. It still moves with you.
+            HUD sbHud = camera.cameraRigController ? camera.cameraRigController.hud : null;
+            bool scoreboardOpen = sbHud && sbHud.scoreboardPanel && sbHud.scoreboardPanel.activeInHierarchy;
+            if (!scoreboardOpen)
+            {
+                Quaternion deriv = new Quaternion();
+                smoothHUDRotation = smoothHUDRotation.SmoothDamp(referenceTransform.rotation, ref deriv, 0.07f);
+            }
 
             TransformRect();
 

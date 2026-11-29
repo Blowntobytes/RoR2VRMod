@@ -52,6 +52,9 @@ namespace VRMod
         internal static ConfigEntry<int> HUDHeight { get; private set; }
         internal static ConfigEntry<bool> WristChatNoFade { get; private set; }
         internal static ConfigEntry<bool> ReduceEffectsUnderLoad { get; private set; }
+        internal static ConfigEntry<bool> GazeSelection { get; private set; }
+        internal static ConfigEntry<int> GazeTextSize { get; private set; }
+        internal static ConfigEntry<float> GazeTextBackgroundOpacity { get; private set; }
         internal static ConfigEntry<bool> ReduceSoundsUnderLoad { get; private set; }
         internal static ConfigEntry<float> BottomAnchor { get; private set; }
         internal static ConfigEntry<float> TopAnchor { get; private set; }
@@ -572,6 +575,19 @@ namespace VRMod
                 true,
                 "Keeps the chat on the wrist readable instead of fading out a few seconds after the last message."
             );
+            GazeSelection = configFile.Bind<bool>(
+                "VR Settings",
+                "Gaze selection",
+                false,
+                "Look at a button or item in menus and pickers and press A to choose it. Shows what you look at as floating text, also on the scoreboard (hold Y). A white dot marks the centre of your view. While on, the hands and laser pointer in menus are hidden."
+            );
+            // 2.27.61 (user): "Hands in menus" checkbox removed - menu hands + laser are always on with motion
+            // controls, except while Gaze selection is on.
+            // 2.27.32 (user): config-file only, no VR settings row.
+            GazeTextSize = configFile.Bind<int>("VR Settings", "Gaze text size", 34,
+                new ConfigDescription("Font size of the floating item info text (wrist, scoreboard, pickers, menus, run report). The panel grows with it. Restart the game to apply.", new AcceptableValueRange<int>(16, 72)));
+            GazeTextBackgroundOpacity = configFile.Bind<float>("VR Settings", "Gaze text background opacity", 0.5f,
+                new ConfigDescription("Opacity of the black panel behind the floating item info text: 0 = invisible, 1 = solid. Restart the game to apply.", new AcceptableValueRange<float>(0f, 1f)));
             ReduceEffectsUnderLoad = configFile.Bind<bool>(
                 "Performance",
                 "VR performance mode",
@@ -684,6 +700,7 @@ namespace VRMod
             settings.Add("vr_interact_or_jump", new ConfigSetting(InteractOrJump, ConfigSetting.SettingUpdate.Instant));
             settings.Add("vr_highlight_chests", new ConfigSetting(HighlightChests, ConfigSetting.SettingUpdate.Instant, ChestHighlighter.OnSettingChanged));
             settings.Add("vr_item_hints", new ConfigSetting(ItemHints, ConfigSetting.SettingUpdate.Instant));
+            settings.Add("vr_gaze_select", new ConfigSetting(GazeSelection, ConfigSetting.SettingUpdate.Instant));
             settings.Add("vr_reduce_effects", new ConfigSetting(ReduceEffectsUnderLoad, ConfigSetting.SettingUpdate.Instant));
             settings.Add("vr_reduce_sounds", new ConfigSetting(ReduceSoundsUnderLoad, ConfigSetting.SettingUpdate.Instant));
             settings.Add("vr_snap_turn", new ConfigSetting(SnapTurn, ConfigSetting.SettingUpdate.Instant));

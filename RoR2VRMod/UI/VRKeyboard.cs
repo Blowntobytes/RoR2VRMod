@@ -114,6 +114,9 @@ namespace VRMod
         private static float stickRepeatAt;
         private static Vector2 lastStickDir;
         private static bool ignoreFirstA;
+        // 2.27.65 (user): the menu laser types on the keyboard - pull the laser hand's trigger on a key.
+        private static int pointedKeyFrame = -10;
+        private static bool laserTrigWas, ignoreLaserUntilRelease;
 
         private class Key
         {
@@ -173,9 +176,21 @@ namespace VRMod
                 if (ignoreFirstA) ignoreFirstA = false; // the press that opened us
                 else Activate(rows[curRow][curCol]);
             }
+
+            // 2.27.65: laser - the laser hand's trigger types the key the laser points at. (Trackpad wands
+            // keep their trigger = backspace / space layout.) The pull that opened the keyboard does not type.
+            if (!wand && GazeSelect.LaserActive)
+            {
+                GazeSelect.UpdateLaserHand();
+                bool lt = GazeSelect.LaserTriggerHeld;
+                if (!lt) ignoreLaserUntilRelease = false;
+                if (lt && !laserTrigWas && !ignoreLaserUntilRelease && Time.frameCount - pointedKeyFrame <= 2)
+                    Activate(rows[curRow][curCol]);
+                laserTrigWas = lt;
+            }
             if (b && !bWas) Close(chatTarget && target != null && target.text.Length > 0);
-            if (x && !xWas) Backspace();
-            if (y && !yWas) Type(" ");
+            if (x && !xWas) { KeyTick(); Backspace(); }
+            if (y && !yWas) { KeyTick(); Type(" "); }
 
             aWas = a; bWas = b; xWas = x; yWas = y;
             if (!a) ignoreFirstA = false;
@@ -220,6 +235,28 @@ namespace VRMod
             RefreshHighlight();
         }
 
+        // 2.27.17 (user): gaze selection also works on the VR keyboard - the key under the gaze becomes the
+        // highlighted key (A types it, as with the stick). Returns the key's rect for the dot depth.
+        internal static RectTransform GazeAt(Ray ray)
+        {
+            if (!IsOpen) return null;
+            for (int r = 0; r < rows.Count; r++)
+                for (int c = 0; c < rows[r].Count; c++)
+                {
+                    Key k = rows[r][c];
+                    if (!k.image) continue;
+                    RectTransform rt = k.image.rectTransform;
+                    Plane pl = new Plane(rt.forward, rt.position);
+                    if (!pl.Raycast(ray, out float d)) continue;
+                    Vector3 lp = rt.InverseTransformPoint(ray.GetPoint(d));
+                    if (!rt.rect.Contains(new Vector2(lp.x, lp.y))) continue;
+                    if (r != curRow || c != curCol) { curRow = r; curCol = c; RefreshHighlight(); }
+                    pointedKeyFrame = Time.frameCount;
+                    return rt;
+                }
+            return null;
+        }
+
         private static float KeyCentre(int row, int col)
         {
             float x = 0f;
@@ -227,15 +264,22 @@ namespace VRMod
             return x + rows[row][col].width * 0.5f;
         }
 
+        // 2.27.66 (user): a tick on every key press - the game's own enemy-hit sound.
+        private static void KeyTick()
+        {
+            try { if (RoR2Application.instance) Util.PlaySound("Play_UI_hit", RoR2Application.instance.gameObject); } catch { }
+        }
+
         private static void Activate(Key key)
         {
+            KeyTick();
             switch (key.special)
             {
                 case "SHIFT": shift = !shift; RefreshLabels(); return;
                 case "SYM": symbols = !symbols; RefreshLabels(); return;
                 case "SPACE": Type(" "); return;
                 case "BACK": Backspace(); return;
-                case "DONE": Close(true); return;
+                case "DONE": VRMod.StaticLogger.LogInfo("[VR keyboard] DONE pressed."); Close(true); return;
                 case "CLOSE": Close(false); return;
             }
             Type(key.Current);
@@ -275,12 +319,18 @@ namespace VRMod
         /// </summary>
         private static void WatchForChat()
         {
-            if (IsOpen || !ModConfig.VRKeyboardEnabled.Value || !ModConfig.VRChatEnabled.Value) return;
+            if (!ModConfig.VRKeyboardEnabled.Value || !ModConfig.VRChatEnabled.Value) return;
             InputDevice left = InputDevices.GetDeviceAtXRNode(XRNode.LeftHand);
             bool click = Pressed(left, CommonUsages.primary2DAxisClick);
             bool edge = click && !stickClickWas;
             stickClickWas = click;
             if (!edge) return;
+            // 2.27.28 (user): left stick click while the chat keyboard is up = send (or close if empty).
+            if (IsOpen)
+            {
+                if (chatTarget) { VRMod.StaticLogger.LogInfo("[VR keyboard] Left stick click: send."); Close(target != null && target.text.Length > 0); }
+                return;
+            }
 
             bool allowed = LobbyNavigation.IsInLobby || (Run.instance && Utils.IsPauseMenuOpen);
             if (!allowed) return;
@@ -313,11 +363,15 @@ namespace VRMod
 
             InputDevice right = InputDevices.GetDeviceAtXRNode(XRNode.RightHand);
             bool submit = ViveControllers.IsTrackpadWand ? ViveControllers.PadClickDown(right) : Pressed(right, CommonUsages.primaryButton);
-            bool edge = submit && !submitWas;
-            submitWas = submit;
+            // 2.27.65 (user): the menu laser's trigger opens the keyboard on a text box too.
+            bool laserPull = false;
+            if (GazeSelect.LaserActive) { GazeSelect.UpdateLaserHand(); laserPull = GazeSelect.LaserTriggerHeld; }
+            bool edge = (submit || laserPull) && !submitWas;
+            submitWas = submit || laserPull;
             if (!edge) return;
 
             Open(field);
+            if (laserPull && IsOpen) { ignoreLaserUntilRelease = true; laserTrigWas = true; VRMod.StaticLogger.LogInfo("[VR keyboard] Opened with the laser trigger."); }
         }
 
         private static GameObject selectionBeforeOpen;
@@ -330,6 +384,16 @@ namespace VRMod
         internal static void Open(FieldRef field)
         {
             if (field == null || !field.Alive || IsOpen) return;
+            // 2.27.28 (2.27.27 log: with gaze the keyboard opened for the chat's 'MessageArea' (the message history
+            // box) or its 'Input Field' as a plain text box, so DONE only ended editing and never sent): any text
+            // box inside the chat box types into the chat input and DONE sends it.
+            ChatBox cb = ChatBox.instance;
+            Component fc = field.tmp ? (Component)field.tmp : field.legacy;
+            if (!chatTarget && cb && cb.inputField && fc && (field.tmp == cb.inputField || field.tmp == cb.messagesText || fc.transform.IsChildOf(cb.transform)))
+            {
+                chatTarget = cb;
+                field = new FieldRef { tmp = cb.inputField };
+            }
             if (!panel) Build();
             target = field;
             MPEventSystem esOpen = CurrentEventSystem();
@@ -367,6 +431,7 @@ namespace VRMod
                 // (deselectAfterSubmitChat is off there), which left the box selected and typing
                 // so the next B went to the lobby instead. Force the "deselect after send" path,
                 // then hide the input the same way Escape does.
+                VRMod.StaticLogger.LogInfo($"[VR keyboard] Closed (send={submit}, chat text length {(chat.inputField ? chat.inputField.text.Length : -1)}).");
                 if (submit)
                 {
                     bool deselect = chat.deselectAfterSubmitChat;

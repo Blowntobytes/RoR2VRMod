@@ -2,6 +2,30 @@
 
 This package continues [DrBibop's RoR2VRMod](https://github.com/DrBibop/RoR2VRMod) (MIT), whose own history ends at 2.9.2; its original changelog is kept in the source repository as `CHANGELOG-original-DrBibop.md`. Version numbers restart at 1.0.x for this package.
 
+### 1.1.2
+
+**New**
+- **Hands and laser pointer in menus.** Your hands are now shown in every menu — main menu, character select, pause, settings, and the item / Command / Drone Scrapper / drone pickers in a run — with a laser pointer. Pull the trigger of the laser hand to click what it points at; pull the other hand's trigger to move the laser to that hand. Hold the trigger on a slider or scroll bar to drag it, and push the laser hand's stick to scroll the list it points at. The laser also types on the VR keyboard, opens the keyboard on text boxes (multiplayer menus, chat), and pages through players on the victory / death report.
+- **Gaze selection** (VR tab, off by default): an alternative to the laser. Look at a button or item in menus and pickers and press A to choose it. A white dot marks the centre of your view, a list scrolls only when you look at its top or bottom edge, and what you look at is shown as floating text. On the character select screen A also changes difficulty, expansions and artifacts straight from their icons, and the triggers do nothing. While it is on, the hands and laser in menus are hidden.
+- **Floating item info:** with Item hints or Gaze selection on, look at an item on your left wrist, on any player's scoreboard row (hold Y) or on the victory / death report to see its name and description. New config-file options `Gaze text size` (default 34) and `Gaze text background opacity` (default 0.5) in `[VR Settings]`.
+- **Valve Index trackpads** can be bound in the BINDINGS tab: pad up / down / left / right, pad centre press and pad touch.
+- **VR keyboard:** a click sound on every key press; another left stick click sends the chat message.
+
+**Changed**
+- The Drone Scrapper picker and the drone picker you get after dying in multiplayer now open in the world in front of you like the item pickers (they were stuck to your view).
+- Resetting the VR bindings ("Reset all bindings" or the BINDINGS tab's "Reset to default") now asks for confirmation first. The tab's "Reset to default" resets the VR bindings (it used to reset the unused gamepad map).
+- The lobby "Load" prompt (ProperSave) shows the Y button again.
+
+**Fixed**
+- **Chat keyboard:** DONE did not send the message when the keyboard was opened on the chat box with gaze or the laser.
+- **Drone Scrapper picker:** the stick could not move the highlight.
+
+**Known issues**
+- The hands and laser in menus are not shown during the opening intro cutscene; they appear once the main menu loads.
+- PICO 4 (PICO Connect): start SteamVR before launching the game, otherwise Steam closes the game when SteamVR starts. If the view is at the wrong height, recenter in SteamVR (SteamVR menu → Reset Seated Position).
+- Switching left/right-handed mode in the middle of a run can leave held weapons see-through or firing from the wrong spot - restart the run after switching.
+- When you join someone else's game as a client, skills that the host spawns for you (for example Seeker's Palm Blast) start at your character's head height instead of your hand.
+
 ### 1.1.1
 
 **New**

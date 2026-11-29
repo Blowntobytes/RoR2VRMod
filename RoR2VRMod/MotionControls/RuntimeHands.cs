@@ -372,26 +372,26 @@ namespace VRMod
         /// recognizable hand bone, no skinned triangles). The returned object is INACTIVE so the
         /// Hand component's Awake (which requires muzzles) runs only after the caller activates it.
         /// </summary>
-        internal static Hand TryBuildHand(HandController controller, string bodyName)
+        internal static Hand TryBuildHand(HandController controller, string bodyName, Transform modelOverride = null, Transform hiddenOverride = null)
         {
             try
             {
-                CharacterBody body = MotionControls.currentBody;
-                if (!body || !body.modelLocator || !body.modelLocator.modelTransform)
+                CharacterBody body = modelOverride ? null : MotionControls.currentBody;
+                if (!modelOverride && (!body || !body.modelLocator || !body.modelLocator.modelTransform))
                 {
                     VRMod.StaticLogger.LogWarning("[VR hands] Runtime hand: no model transform available.");
                     return null;
                 }
 
-                Transform model = body.modelLocator.modelTransform;
+                Transform model = modelOverride ? modelOverride : body.modelLocator.modelTransform;
 
                 // 2.23.27: in-place transformations (Acolyte's Reaper form) keep the same body but
                 // swap the visible model. Each form gets its own config section,
                 // "<Body>_<Form>", so the transformed hands are tuned independently and the base
                 // hands come back unchanged afterwards. Temporary bodies (Shrine of Compulsion's
                 // PolymorphLemurianBody) are separate bodies and simply use their own name.
-                bodyName = FormConfigName(bodyName, model, body);
-                hiddenFormRoot = HiddenFormRoot(body);
+                if (!modelOverride) bodyName = FormConfigName(bodyName, model, body);
+                hiddenFormRoot = modelOverride ? hiddenOverride : HiddenFormRoot(body);
 
                 // Each controller builds from its OWN arm - the left hand is never mirrored from
                 // the right. That is what makes characters holding a different weapon in each hand
@@ -534,7 +534,7 @@ namespace VRMod
 
 
 
-                if (ModConfig.RuntimeHandsDebug.Value)
+                if (ModConfig.RuntimeHandsDebug.Value && bodyName != MenuHands.ConfigName) // 2.27.43: never on menu hands
                 {
                     // 2.23.36: the gizmo is drawn in the frame the rotation offsets act in (it does NOT
                     // turn with the hand), so RotX visibly turns the hand about the red line, etc.
@@ -1622,6 +1622,9 @@ namespace VRMod
         internal Transform aimRoot;
         internal bool isLeftHand;
         internal bool mirrorMesh;
+        // Menu hands (MenuHands.cs) are baked from a private model copy, not the player's body:
+        // the in-run watchdog/rebake logic never applies to them.
+        internal bool menuHand;
         internal int builtModelId;
         internal Transform sourceHandBone;
         internal int itemDisplaysAtBuild;
@@ -1952,7 +1955,7 @@ namespace VRMod
             // Watchdog: a stage change (e.g. entering the Bazaar) destroys the character model
             // this mesh was baked from, leaving an empty hand with item displays attached to it.
             // Detect that - by model identity or by the renderers having gone - and re-bake.
-            if (!rebuildRequested && Time.unscaledTime >= nextWatchdog)
+            if (!menuHand && !rebuildRequested && Time.unscaledTime >= nextWatchdog)
             {
                 nextWatchdog = Time.unscaledTime + 1f;
 
@@ -1986,7 +1989,7 @@ namespace VRMod
 
             // Mesh-affecting toggles need a re-bake: when "Include forearm" changes, rebuild the
             // hand pair once so the change is visible without a restart.
-            if (!rebuildRequested && RuntimeHands.BodyIncludesForearm(bodyName) != forearmAtBuild)
+            if (!menuHand && !rebuildRequested && RuntimeHands.BodyIncludesForearm(bodyName) != forearmAtBuild)
             {
                 CharacterBody body = MotionControls.currentBody;
                 if (body && body.name.StartsWith(bodyName))

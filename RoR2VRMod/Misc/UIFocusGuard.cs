@@ -32,7 +32,7 @@ namespace VRMod
                 try
                 {
                     GameObject sel = self.eventSystem ? self.eventSystem.currentSelectedGameObject : null;
-                    if (sel && (sel.GetComponentInParent<PickupPickerPanel>() || sel.GetComponentInParent<RemoteOperationDronePickerPanel>()))
+                    if (sel && (sel.GetComponentInParent<PickupPickerPanel>() || sel.GetComponentInParent<RemoteOperationDronePickerPanel>() || sel.GetComponentInParent<DroneScrapperPickerPanel>()))
                     {
                         if (!loggedPassthroughBlock)
                         {
@@ -67,7 +67,10 @@ namespace VRMod
                 // 2.24.28: the drone picker (RemoteOperationDronePickerPanel) and the item/command pickers
                 // (PickupPickerPanel) also live under the HUD - clearing their selection every 0.25 s made
                 // the highlight jump back to the first entry (gamepad players, multiplayer reports).
-                if (sel.activeInHierarchy && (sel.GetComponentInParent<PickupPickerPanel>() || sel.GetComponentInParent<RemoteOperationDronePickerPanel>())) return;
+                // 2.27.6: the Drone Scrapper picker (DroneScrapperPickerPanel) too - the 2.27.4 log showed its
+                // selection cleared several times a second ("Cleared stale UI selection
+                // 'PickupButtonTemplate(Clone)'"), so the stick could never move to another drone.
+                if (sel.activeInHierarchy && (sel.GetComponentInParent<PickupPickerPanel>() || sel.GetComponentInParent<RemoteOperationDronePickerPanel>() || sel.GetComponentInParent<DroneScrapperPickerPanel>())) return;
                 bool stale = !sel.activeInHierarchy || sel.GetComponentInParent<PauseScreenController>() || IsUnderSettings(sel.transform) || sel.GetComponentInParent<HUD>();
                 if (!stale) return;
                 es.SetSelectedGameObject(null);

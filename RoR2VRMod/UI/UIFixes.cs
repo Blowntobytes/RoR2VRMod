@@ -65,6 +65,7 @@ namespace VRMod
         private static GameObject creditsCanvas;
 
         private static GameObject pickerCanvasPrefab;
+        internal static RectTransform WristInventory;
 
         internal static GameObject queuedKickDialog;
 
@@ -267,6 +268,9 @@ namespace VRMod
             };
 
             On.RoR2.PickupPickerController.OnDisplayBegin += MovePickerPanelToWorld;
+            On.RoR2.UI.RemoteOperationDronePickerPanel.SetUser += MoveDronePickerToWorld; // 2.27.5, restored 2.27.24 (death drone picker in multiplayer was head-locked)
+            On.RoR2.DroneScrapperPickerController.OnDisplayBegin += MoveDroneScrapperPickerToWorld; // 2.27.6
+            On.RoR2.DroneScrapperPickerController.OnDisplayEnd += DestroyDroneScrapperCanvas; // 2.27.6
 
             On.RoR2.PickupPickerController.OnDisplayEnd += DestroyPickerPanelCanvas;
 
@@ -609,6 +613,92 @@ namespace VRMod
 
                 if (translucentImage) translucentImage.enabled = false;
             }
+        }
+
+        /// <summary>
+        /// 2.27.6: the Drone Scrapper's picker (DroneScrapperPickerController - its own controller, not a
+        /// PickupPickerController) was left inside the HUD, which follows the head in VR, so it sat stuck to
+        /// your face. It is moved into a world-space canvas exactly like the item / Command pickers above.
+        /// (2.27.5 did this for the remote-operation drone picker instead - the wrong picker; reverted.)
+        /// </summary>
+        private static GameObject droneScrapperCanvas;
+
+        private static void MoveDroneScrapperPickerToWorld(On.RoR2.DroneScrapperPickerController.orig_OnDisplayBegin orig, DroneScrapperPickerController self, NetworkUIPromptController networkUIPromptController, LocalUser localUser, CameraRigController cameraRigController)
+        {
+            orig(self, networkUIPromptController, localUser, cameraRigController);
+            try
+            {
+                if (!self.panelInstance || !GetUICamera() || !pickerCanvasPrefab) return;
+                if (droneScrapperCanvas) GameObject.Destroy(droneScrapperCanvas);
+                droneScrapperCanvas = GameObject.Instantiate(pickerCanvasPrefab);
+                droneScrapperCanvas.GetComponent<Canvas>().worldCamera = cachedUICam;
+                droneScrapperCanvas.transform.rotation = Quaternion.Euler(0, cachedUICam.transform.eulerAngles.y, 0);
+                droneScrapperCanvas.transform.position = droneScrapperCanvas.transform.forward * 4;
+                if (ModConfig.InitialRoomscaleValue)
+                    droneScrapperCanvas.transform.Translate(0, 1.8f, 0);
+
+                RectTransform panelTransform = self.panelInstance.transform as RectTransform;
+                panelTransform.SetParent(droneScrapperCanvas.transform);
+                panelTransform.localPosition = Vector3.zero;
+                panelTransform.localRotation = Quaternion.identity;
+                panelTransform.localScale = Vector3.one;
+                panelTransform.offsetMin = Vector2.zero;
+                panelTransform.offsetMax = Vector2.zero;
+
+                LeTai.Asset.TranslucentImage.TranslucentImage translucentImage = self.panelInstance.GetComponent<LeTai.Asset.TranslucentImage.TranslucentImage>();
+                if (translucentImage) translucentImage.enabled = false;
+                VRMod.StaticLogger.LogInfo("[VR menu] Drone Scrapper picker moved into the world (was attached to the HUD / head).");
+            }
+            catch (System.Exception e) { VRMod.StaticLogger.LogWarning("[VR menu] Drone Scrapper picker placement failed: " + e.Message); }
+        }
+
+        private static void DestroyDroneScrapperCanvas(On.RoR2.DroneScrapperPickerController.orig_OnDisplayEnd orig, DroneScrapperPickerController self, NetworkUIPromptController networkUIPromptController, LocalUser localUser, CameraRigController cameraRigController)
+        {
+            orig(self, networkUIPromptController, localUser, cameraRigController);
+            if (droneScrapperCanvas) GameObject.Destroy(droneScrapperCanvas);
+        }
+
+        /// <summary>
+        /// 2.27.5: the remote-operation drone picker (shown when you are dead in multiplayer) is created
+        /// inside the HUD, which follows your head in VR - so it was stuck to your face and gaze selection
+        /// could never land on its buttons. It is now moved into its own world-space canvas exactly like the
+        /// item / Command pickers (MovePickerPanelToWorld); the canvas is destroyed with the panel.
+        /// </summary>
+        private static void MoveDronePickerToWorld(On.RoR2.UI.RemoteOperationDronePickerPanel.orig_SetUser orig, RemoteOperationDronePickerPanel self, LocalUser user)
+        {
+            orig(self, user);
+            try
+            {
+                if (!self || !GetUICamera() || !pickerCanvasPrefab) return;
+                RectTransform panelTransform = self.transform as RectTransform;
+                if (!panelTransform || panelTransform.GetComponentInParent<DronePickerCanvasOwner>()) return;
+
+                GameObject canvas = GameObject.Instantiate(pickerCanvasPrefab);
+                canvas.GetComponent<Canvas>().worldCamera = cachedUICam;
+                canvas.transform.rotation = Quaternion.Euler(0, cachedUICam.transform.eulerAngles.y, 0);
+                canvas.transform.position = canvas.transform.forward * 4;
+                if (ModConfig.InitialRoomscaleValue)
+                    canvas.transform.Translate(0, 1.8f, 0);
+
+                panelTransform.SetParent(canvas.transform);
+                panelTransform.localPosition = Vector3.zero;
+                panelTransform.localRotation = Quaternion.identity;
+                panelTransform.localScale = Vector3.one;
+                panelTransform.offsetMin = Vector2.zero;
+                panelTransform.offsetMax = Vector2.zero;
+                self.gameObject.AddComponent<DronePickerCanvasOwner>().canvas = canvas;
+
+                LeTai.Asset.TranslucentImage.TranslucentImage translucentImage = self.gameObject.GetComponent<LeTai.Asset.TranslucentImage.TranslucentImage>();
+                if (translucentImage) translucentImage.enabled = false;
+                VRMod.StaticLogger.LogInfo("[VR menu] Drone picker moved into the world (was attached to the HUD / head).");
+            }
+            catch (System.Exception e) { VRMod.StaticLogger.LogWarning("[VR menu] Drone picker placement failed: " + e.Message); }
+        }
+
+        private class DronePickerCanvasOwner : MonoBehaviour
+        {
+            internal GameObject canvas;
+            private void OnDestroy() { if (canvas) GameObject.Destroy(canvas); }
         }
 
         internal static void CreateLIVHUD(Camera livCamera)
@@ -999,6 +1089,7 @@ namespace VRMod
                     cloneRect.pivot = new Vector2(0.5f, 1f);
                     cloneRect.localPosition = Vector3.zero;
                     inventoryCluster.SetParent(cloneRect);
+                    WristInventory = inventoryCluster; // 2.27.7: floating item text when looking at the wrist
                     inventoryCluster.localPosition = Vector3.zero;
                     MotionControls.AddWatchHUD(true, cloneRect);
                 }

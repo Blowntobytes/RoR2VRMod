@@ -32,6 +32,9 @@ namespace VRMod
                 LocalUser lu = LocalUserManager.GetFirstLocalUser();
                 MPEventSystem es = lu != null ? lu.eventSystem : null;
                 if (es) target = es.currentSelectedGameObject;
+                // 2.27.27: the frame follows the selection, and gaze can't select difficulty buttons (the game
+                // blocks it) - frame the rule button the gaze is on instead.
+                if (GazeSelect.HoveredRuleButton) target = GazeSelect.HoveredRuleButton.gameObject;
             }
             catch { }
 

@@ -127,7 +127,12 @@ namespace VRMod.Inputs.Bindings
 
         internal static void ResetAll()
         {
-            foreach (BindingDef d in All) { d.Current = DefaultFor(d); if (d.Entry != null) d.Entry.Value = "default"; }
+            foreach (BindingDef d in All)
+            {
+                d.Current = DefaultFor(d);
+                if (d.Entry != null) d.Entry.Value = "default";
+            }
+            VRMod.StaticLogger.LogInfo("[Bindings] All VR bindings reset to default.");
             Changed?.Invoke();
         }
 

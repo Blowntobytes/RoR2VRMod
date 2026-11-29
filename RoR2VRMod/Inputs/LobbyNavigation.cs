@@ -266,6 +266,8 @@ namespace VRMod
             if (!es) return;
             GameObject sel = es.currentSelectedGameObject;
             if (sel && sel.activeInHierarchy) { noSelectionSince = -1f; return; }
+            // 2.27.67: with the menu laser, "nothing selected" is normal (laser pointing at empty space).
+            if (GazeSelect.LaserActive) { noSelectionSince = -1f; return; }
             if (noSelectionSince < 0f) { noSelectionSince = Time.unscaledTime; return; }
             if (Time.unscaledTime - noSelectionSince < 0.2f) return;
 

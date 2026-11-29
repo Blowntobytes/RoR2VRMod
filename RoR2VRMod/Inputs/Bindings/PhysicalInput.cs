@@ -22,12 +22,14 @@ namespace VRMod.Inputs.Bindings
         RightStickUp, RightStickDown, RightStickLeft, RightStickRight,
         LeftPadUp, LeftPadDown, LeftPadLeft, LeftPadRight,
         RightPadUp, RightPadDown, RightPadLeft, RightPadRight,
+        // 2.26.54: Valve Index trackpad - firm press in the middle, and finger resting on the pad.
+        LeftPadCenter, RightPadCenter, LeftPadTouch, RightPadTouch,
     }
 
     /// <summary>Reads the raw state of every PhysicalInput once per frame.</summary>
     internal static class PhysicalState
     {
-        internal const int Count = (int)PhysicalInput.RightPadRight + 1;
+        internal const int Count = (int)PhysicalInput.RightPadTouch + 1;
         private const float On = 0.7f, Off = 0.35f, PadRegion = 0.4f;
 
         private static readonly bool[] down = new bool[Count];
@@ -41,7 +43,7 @@ namespace VRMod.Inputs.Bindings
         internal static bool AnyDown { get { for (int i = 1; i < Count; i++) if (down[i]) return true; return false; } }
 
         /// <summary>Stick / pad inputs are flicks, not buttons: they never count as "held".</summary>
-        internal static bool IsDirectional(PhysicalInput i) => i >= PhysicalInput.LeftStickUp;
+        internal static bool IsDirectional(PhysicalInput i) => i >= PhysicalInput.LeftStickUp && i != PhysicalInput.LeftPadTouch && i != PhysicalInput.RightPadTouch; // pad touch is held like a button
         internal static bool IsLeft(PhysicalInput i)
         {
             switch (i)
@@ -50,6 +52,7 @@ namespace VRMod.Inputs.Bindings
                 case PhysicalInput.LeftStickClick: case PhysicalInput.LeftMenu:
                 case PhysicalInput.LeftStickUp: case PhysicalInput.LeftStickDown: case PhysicalInput.LeftStickLeft: case PhysicalInput.LeftStickRight:
                 case PhysicalInput.LeftPadUp: case PhysicalInput.LeftPadDown: case PhysicalInput.LeftPadLeft: case PhysicalInput.LeftPadRight:
+                case PhysicalInput.LeftPadCenter: case PhysicalInput.LeftPadTouch:
                     return true;
             }
             return false;
@@ -64,6 +67,34 @@ namespace VRMod.Inputs.Bindings
             InputDevice r = InputDevices.GetDeviceAtXRNode(XRNode.RightHand);
             ReadHand(l, true);
             ReadHand(r, false);
+        }
+
+        private const float IndexPadPress = 0.5f;
+        private static readonly InputFeatureUsage<float>[] PadForceUsages =
+        {
+            new InputFeatureUsage<float>("Secondary2DAxisForce"),
+            new InputFeatureUsage<float>("trackpadForce"),
+            new InputFeatureUsage<float>("TrackpadForce"),
+        };
+        private static bool indexLogged;
+
+        private static bool IsIndex(InputDevice d)
+        {
+            string n = d.name;
+            return !string.IsNullOrEmpty(n) && n.IndexOf("index", System.StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        // TEST diagnostic: once, list every input the runtime reports for the Index controller, so the
+        // log shows the exact names of the trackpad axis / force / touch features.
+        private static void LogIndexOnce(InputDevice d, Vector2 pad, float force)
+        {
+            if (indexLogged) return;
+            indexLogged = true;
+            var feats = new System.Collections.Generic.List<InputFeatureUsage>();
+            d.TryGetFeatureUsages(feats);
+            var names = new System.Text.StringBuilder();
+            foreach (var f in feats) names.Append(f.name).Append('(').Append(f.type.Name).Append(") ");
+            VRMod.StaticLogger.LogInfo($"[VR bindings] Index controller '{d.name}': trackpad bindable (press = force >= {IndexPadPress}). Reported inputs: {names}");
         }
 
         private static void ReadHand(InputDevice d, bool left)
@@ -87,6 +118,24 @@ namespace VRMod.Inputs.Bindings
                 pad = d.TryGetFeatureValue(CommonUsages.secondary2DAxis, out v) ? v : Vector2.zero;
                 padClick = d.TryGetFeatureValue(CommonUsages.secondary2DAxisClick, out b) && b;
             }
+            bool index = !wmr && IsIndex(d);
+            bool padTouch = false;
+            if (index)
+            {
+                // 2.26.53 (TEST): Valve Index controllers have a trackpad next to the stick. OpenXR reports
+                // it as the secondary 2D axis; it has no click, only a force sensor - a firm press
+                // (force >= IndexPadPress) counts as a pad press. Pad up/down/left/right then come from the
+                // real trackpad instead of a stick click.
+                pad = d.TryGetFeatureValue(CommonUsages.secondary2DAxis, out v) ? v : Vector2.zero;
+                bool click = d.TryGetFeatureValue(CommonUsages.secondary2DAxisClick, out b) && b;
+                float force = 0f;
+                if (!click)
+                    foreach (var u in PadForceUsages)
+                        if (d.TryGetFeatureValue(u, out float f)) { force = Mathf.Max(force, f); }
+                padClick = click || force >= IndexPadPress;
+                LogIndexOnce(d, pad, force);
+                padTouch = d.TryGetFeatureValue(CommonUsages.secondary2DAxisTouch, out b) && b;
+            }
 
             Set(left ? PhysicalInput.LeftStickClick : PhysicalInput.RightStickClick, stickClick);
 
@@ -100,6 +149,9 @@ namespace VRMod.Inputs.Bindings
             Set(left ? PhysicalInput.LeftPadDown : PhysicalInput.RightPadDown, padClick && pad.y <= -PadRegion);
             Set(left ? PhysicalInput.LeftPadRight : PhysicalInput.RightPadRight, padClick && pad.x >= PadRegion && Mathf.Abs(pad.y) < PadRegion);
             Set(left ? PhysicalInput.LeftPadLeft : PhysicalInput.RightPadLeft, padClick && pad.x <= -PadRegion && Mathf.Abs(pad.y) < PadRegion);
+            // 2.26.54 (Index only - elsewhere "pad" is the stick, where a centred click is the stick click).
+            Set(left ? PhysicalInput.LeftPadCenter : PhysicalInput.RightPadCenter, index && padClick && Mathf.Abs(pad.x) < PadRegion && Mathf.Abs(pad.y) < PadRegion);
+            Set(left ? PhysicalInput.LeftPadTouch : PhysicalInput.RightPadTouch, index && padTouch);
         }
 
         private static void Set(PhysicalInput i, bool value) => down[(int)i] = value;
@@ -157,6 +209,8 @@ namespace VRMod.Inputs.Bindings
                 case PhysicalInput.LeftPadLeft: return "L pad left"; case PhysicalInput.LeftPadRight: return "L pad right";
                 case PhysicalInput.RightPadUp: return "R pad up"; case PhysicalInput.RightPadDown: return "R pad down";
                 case PhysicalInput.RightPadLeft: return "R pad left"; case PhysicalInput.RightPadRight: return "R pad right";
+                case PhysicalInput.LeftPadCenter: return "L pad center"; case PhysicalInput.RightPadCenter: return "R pad center";
+                case PhysicalInput.LeftPadTouch: return "L pad touch"; case PhysicalInput.RightPadTouch: return "R pad touch";
             }
             return p.ToString();
         }
@@ -186,9 +240,11 @@ namespace VRMod.Inputs.Bindings
                 case PhysicalInput.RightPadDown: n = "RTouchDown"; break;
                 case PhysicalInput.LeftStickUp: case PhysicalInput.LeftStickDown: case PhysicalInput.LeftStickLeft: case PhysicalInput.LeftStickRight:
                 case PhysicalInput.LeftPadLeft: case PhysicalInput.LeftPadRight:
+                case PhysicalInput.LeftPadCenter: case PhysicalInput.LeftPadTouch:
                     n = vive ? "LTouch" : "LStick"; break;
                 case PhysicalInput.RightStickUp: case PhysicalInput.RightStickDown: case PhysicalInput.RightStickLeft: case PhysicalInput.RightStickRight:
                 case PhysicalInput.RightPadLeft: case PhysicalInput.RightPadRight:
+                case PhysicalInput.RightPadCenter: case PhysicalInput.RightPadTouch:
                     n = vive ? "RTouchHor" : "RStick"; break;
                 default: n = "Unknown"; break;
             }

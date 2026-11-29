@@ -460,9 +460,14 @@ namespace VRMod
                 if (r.TryGetFeatureValue(UnityEngine.XR.CommonUsages.secondaryButton, out v) && v) return true;
                 if (r.TryGetFeatureValue(UnityEngine.XR.CommonUsages.primary2DAxisClick, out v) && v) return true;
             }
+            // 2.27.65: the laser trigger types on the keyboard too - the pull that presses DONE must not reach the menu.
+            float t;
+            if (l.isValid && l.TryGetFeatureValue(UnityEngine.XR.CommonUsages.trigger, out t) && t > 0.35f) return true;
+            if (r.isValid && r.TryGetFeatureValue(UnityEngine.XR.CommonUsages.trigger, out t) && t > 0.35f) return true;
             return false;
         }
 
+        private static bool laserSubmitPress, laserSubmitWasHeld;
         private static bool lobbyYHeld;
         private static float lobbyYReleasedAt = -1f;
 
@@ -546,6 +551,31 @@ namespace VRMod
                 bool yDown = leftHand.isValid && leftHand.IsPressed(InputHelpers.Button.SecondaryButton, out bool yv) && yv;
                 vrControllers.SetButtonValueById(32, yDown);
                 vrControllers.SetButtonValueById(12, yDown);
+                // 2.27.16 (user): with gaze selection on, the triggers do nothing in the lobby (A clicks).
+                if (GazeSelect.SelectOn) { vrControllers.SetButtonValueById(20, false); vrControllers.SetButtonValueById(21, false); }
+            }
+
+            // 2.27.42 (user): Hands in menus - the trigger of the hand holding the laser = A (UISubmit,
+            // element 17) in every menu and picker; the triggers' own menu meaning (page left/right) is off.
+            if (GazeSelect.LaserActive)
+            {
+                GazeSelect.UpdateLaserHand();
+                vrControllers.SetButtonValueById(20, false);
+                vrControllers.SetButtonValueById(21, false);
+                // 2.27.60: a laser pull on a report arrow pages players instead of sending submit.
+                bool arrowPull = ReportArrows.HandleLaser();
+                // 2.27.62: laser on a scrolling list -> the laser hand's stick scrolls it; keep that stick from the game.
+                if (LaserStickScroll.Tick())
+                {
+                    if (GazeSelect.LaserLeft) { vrControllers.SetAxisValueById(0, 0f); vrControllers.SetAxisValueById(1, 0f); vrControllers.SetAxisValueById(4, 0f); vrControllers.SetAxisValueById(5, 0f); }
+                    else { vrControllers.SetAxisValueById(2, 0f); vrControllers.SetAxisValueById(3, 0f); }
+                }
+                // 2.27.67: submit only for the control the laser is on (decided at the press, kept while held,
+                // so the button can't latch on and off mid-press).
+                if (!GazeSelect.LaserTriggerHeld) laserSubmitPress = false;
+                else if (!laserSubmitWasHeld) laserSubmitPress = GazeSelect.LaserOnSelection;
+                laserSubmitWasHeld = GazeSelect.LaserTriggerHeld;
+                if (laserSubmitPress && !arrowPull) vrControllers.SetButtonValueById(17, true);
             }
 
             ApplyAutoSprint();

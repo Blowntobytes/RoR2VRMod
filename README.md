@@ -23,6 +23,9 @@ Open the in-game *Settings* and pick the **VR** tab (the same options are in `Be
 - **Rebinding** — A new tab that gives you the ability to rebind buttons
 - **VR Performance mode** — Off by default reduces on-screen effects in big fights for a smoother frame rate: fewer effects, at most 30 new damage numbers per second, at most 150 of your team's projectiles (8 Electric Boomerangs) and 10 experience orbs per second drawn. Visual only - hits, damage, gold and experience are unchanged, and other players are not affected.
 - **Reduce sounds under heavy load** — Off by default stops dozens of copies of the same sound stacking up in big fights. Hit, crit and gold pickup sounds are kept.
+- **Hands and laser pointer in menus** — your hands are shown in every menu (main menu, character select, pause, settings, item / Command / drone pickers) with a laser pointer to point and click. See *Menus* under Controls.
+- **Gaze selection** — *Off by default* look at a button or item in menus and pickers and press A to choose it, instead of using the laser. A white dot marks the centre of your view, a list scrolls when you look at its top or bottom edge, and what you look at is shown as floating text. While it is on, the hands and laser in menus are hidden.
+- **Floating item info** — with Item hints or Gaze selection on, look at an item on your left wrist, on the scoreboard (hold Y) or on the victory / death report to see its name and description. Text size and background opacity: `Gaze text size` and `Gaze text background opacity` in `VRMod.cfg` (config file only).
 
 
 
@@ -101,24 +104,27 @@ The wrist panel on your left hand shows the key item you are carrying (and N'tor
 **Steam Frame** — mapped like a Quest/Touch controller: right A = A, right Y = B, left D-pad down = X, left D-pad up = Y, left View button = menu; sticks, triggers and grips are the same.
 
 
-**Menus** — the controllers act as a gamepad, and every on-screen prompt names the button that really does it (A is A, the trigger glyph means the trigger):
+**Menus** — your hands are shown in menus with a laser pointer (starting on the right hand). The stick and buttons also still work like a gamepad, and every on-screen prompt names the button that really does it:
 
 | Input | Action |
 |---|---|
+| Laser hand trigger | Click what the laser points at; hold and drag to move sliders and scroll bars |
+| Other hand's trigger | Move the laser to that hand |
+| Laser hand stick | Scroll the list the laser points at |
 | Left stick | Move the selection |
 | A | Confirm |
 | B | Back / cancel |
 | X | Ready / alternate confirm |
-| Left trigger | Back to the survivor grid (previous page) |
-| Right trigger | Forward to the panels on the right — expansions / DLC, artifacts (next page) |
 | Left grip / right grip | Previous / next tab in the settings panel. Nothing anywhere else — they cannot trigger anything by accident on the character select screen |
 | Y | Open / close the pause menu, skip the intro cutscene (also Y on a gamepad) |
 
+With **Gaze selection** on (VR tab) the hands and laser are hidden: look at a control and press A, and the triggers do nothing on the character select screen.
+
 On the character select screen, A picks the highlighted survivor; the **Ready** button then becomes the highlighted control, so press A again (or move to it with the stick) to ready up. One press never does both. Up/down on the rules panel walks Difficulty → Expansions → Artifacts; A on the Expansions or Artifacts header opens that picker.
 
-**Typing (VR keyboard):** move the highlight onto any text box (game browser search and filters, host name, password, tags, the password box on a game's info panel) and press A. A keyboard appears below the menu: left stick moves over the keys, A types, X is backspace, Y is space, B closes and keeps the text, and DONE confirms the box the way Enter does. A bright amber frame always shows which menu control is selected.
+**Typing (VR keyboard):** move the highlight onto any text box (game browser search and filters, host name, password, tags, the password box on a game's info panel) and press A (or point the laser at it and pull the trigger). A keyboard appears below the menu: left stick moves over the keys (or point the laser at a key and pull the trigger), A types, X is backspace, Y is space, B closes and keeps the text, and DONE confirms the box the way Enter does. A bright amber frame always shows which menu control is selected.
 
-**Chat:** click the left stick on the character select screen (or in a run while the game is paused) to open the keyboard on the chat box. B or DONE sends the message; B with nothing typed just closes it. The highlight returns to the menu afterwards.
+**Chat:** click the left stick on the character select screen (or in a run while the game is paused) to open the keyboard on the chat box. DONE, B or another left stick click sends the message; with nothing typed they just close it. The highlight returns to the menu afterwards.
 
 ## Rebinding (BINDINGS tab)
 
@@ -128,16 +134,16 @@ In the in-game *Settings*, the **BINDINGS** tab (to the right of **VR**) lists e
 - **A combo** — hold the first button (the modifier) and press the second.
 - **Tap or hold** — release within about half a second for a tap binding, keep holding for a hold binding (Y is tap = pause menu, hold = scoreboard by default).
 - A flick of a stick (for example "R stick right") can be bound too.
+- **Valve Index:** the trackpads can be bound too — pad up / down / left / right, pad centre press and pad touch.
 
-Conflicts are flagged on the row. **Reset all bindings** restores the defaults. The choices are saved in the `[Bindings]` section of `VRMod.cfg`; `default` means the built-in layout for your controller. The game's own Keyboard + Mouse and Controller binding pages are not used for VR controls.
+Conflicts are flagged on the row. **Reset all bindings** (or the tab's own "Reset to default") restores the defaults after asking you to confirm. The choices are saved in the `[Bindings]` section of `VRMod.cfg`; `default` means the built-in layout for your controller. The game's own Keyboard + Mouse and Controller binding pages are not used for VR controls.
 
 
 ## Known issues in this build
 
-- Hand models are not shown inside menus (menus are navigated like a gamepad). Hands and weapons work normally in a run.
+- The hands and laser in menus are not shown during the opening intro cutscene; they appear once the main menu loads.
 - Pico users must first launch Steam VR before starting the game modded or it crashes. I am working on trying to use Pico openXR runtime but it's going to be quite a difficult project. If the view is at the wrong height, recenter in SteamVR (SteamVR menu → Reset Seated Position).
 
-- Index track pads are not currently supported. WIP
 - NOT TESTED WITH OTHER MODS! If you have any issues, disable all other mods first before reporting and make sure the VR mod works by itself, with the dependencies it requires
 - Character support from [VRAPI](https://thunderstore.io/package/DrBibop/VRAPI/) (custom survivors with VR hands) is included unchanged but untested.
 
