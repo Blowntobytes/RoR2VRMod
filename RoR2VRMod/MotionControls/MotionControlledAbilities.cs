@@ -127,7 +127,7 @@ namespace VRMod
             On.RoR2.EquipmentSlot.GetAimRay += GetLeftAimRay;
             On.EntityStates.BaseState.GetAimRay += EditAimray;
 
-            On.EntityStates.GenericBulletBaseState.FireBullet += ForceShotgunMuzzle;
+            On.EntityStates.GenericBulletBaseState.FireBullet_Ray += ForceShotgunMuzzle;
             On.EntityStates.GenericBulletBaseState.OnEnter += SetEnforcerShotgunMuzzle;           // 2.24.11
             On.EntityStates.Seeker.BaseChargePalmBlast.SpawnChargeVfx += SetPalmBlastChargeMuzzle; // 2.24.11
             On.EntityStates.Seeker.BaseFirePalmBlast.FireProjectile += SetPalmBlastMuzzle;        // 2.24.11
@@ -326,7 +326,7 @@ namespace VRMod
             }
         }
 
-        private static void ForceShotgunMuzzle(On.EntityStates.GenericBulletBaseState.orig_FireBullet orig, EntityStates.GenericBulletBaseState self, Ray aimRay)
+        private static void ForceShotgunMuzzle(On.EntityStates.GenericBulletBaseState.orig_FireBullet_Ray orig, EntityStates.GenericBulletBaseState self, Ray aimRay)
         {
             if (!ModConfig.CommandoDualWield.Value && self.characterBody.IsLocalBody() && self is EntityStates.Commando.CommandoWeapon.FireShotgunBlast)
             {
@@ -1151,7 +1151,8 @@ namespace VRMod
             ILCursor c = new ILCursor(il);
 
             if (!c.TryGotoNext(x => x.MatchLdsfld(typeof(EntityStates.GenericCharacterMain), "sprintMinAimMoveDot"))
-                || !c.TryGotoPrev(MoveType.After, x => x.MatchCallvirt<InputBankTest>("get_aimDirection")))
+                || !c.TryGotoPrev(MoveType.After, x => x.MatchCallvirt<InputBankTest>("get_aimDirection") || x.MatchCallvirt<InputBankTest>("get_cameraAimDirection")))
+                // 1.1.3: since the 2026-11-30 game update GatherInputs reads get_cameraAimDirection
             {
                 VRMod.StaticLogger.LogWarning("[VR hooks] SprintBreakDirection: sprint aim check not found - sprint may cancel when aiming away with the hand");
                 return;

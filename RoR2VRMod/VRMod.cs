@@ -14,7 +14,7 @@ using UnityEngine.XR.OpenXR.Features;
 [assembly: SecurityPermission(SecurityAction.RequestMinimum, SkipVerification = true)]
 namespace VRMod
 {
-    [BepInPlugin("com.DrBibop.VRMod", "Resurrected VRMod", "1.1.2")]
+    [BepInPlugin("com.DrBibop.VRMod", "Resurrected VRMod", "1.1.3")]
     [BepInDependency("com.Moffein.BanditTweaks", BepInDependency.DependencyFlags.SoftDependency)]
     public class VRMod : BaseUnityPlugin
     {
@@ -69,6 +69,7 @@ namespace VRMod
                 RoR2.RoR2Application.isModded = true;
                 MotionControls.Init();
                 MotionControlledAbilities.Init();
+                CameraAimRayFix.Init(); // 1.1.3: game update added GetCameraAimRay (skills aimed from the headset)
                 RuntimeHands.Init();
                 EntityStateAnimationParameter.Init();
             }

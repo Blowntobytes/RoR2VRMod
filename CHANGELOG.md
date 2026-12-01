@@ -2,6 +2,13 @@
 
 This package continues [DrBibop's RoR2VRMod](https://github.com/DrBibop/RoR2VRMod) (MIT), whose own history ends at 2.9.2; its original changelog is kept in the source repository as `CHANGELOG-original-DrBibop.md`. Version numbers restart at 1.0.x for this package.
 
+### 1.1.3
+
+**Fixed**
+- **Works again after the 2026-11-30 Risk of Rain 2 update.** The update made 1.1.2 fail to load (`TypeLoadException ... hook_FireBullet` in the log): the VR camera, hands and controls did not start.
+- **Skills and equipment fire from your hands again.** The update moved almost every survivor skill and equipment to a new aiming system that aims from the camera, which in VR would be your headset. Aiming now follows your hands again, as before.
+- Sprinting while aiming away with your hand no longer risks cancelling the sprint (the update changed the game's sprint aim check).
+
 ### 1.1.2
 
 **New**
